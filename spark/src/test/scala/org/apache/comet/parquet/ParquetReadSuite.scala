@@ -371,7 +371,7 @@ abstract class ParquetReadSuite extends CometTestBase {
     }
   }
 
-  test("binaryAsString reads stored bytes from a decimal-annotated BINARY column") {
+  test("an explicit STRING read of a decimal-annotated BINARY column returns the stored bytes") {
     def checkFile(magic: String): Unit = withTempDir { dir =>
       val path = new Path(dir.toURI.toString, "decimal.parquet")
       val schema = MessageTypeParser.parseMessageType("""
@@ -405,16 +405,18 @@ abstract class ParquetReadSuite extends CometTestBase {
         }
       }
     }
-    withSQLConf(SQLConf.PARQUET_BINARY_AS_STRING.key -> "true") {
-      checkFile("PAR1")
-      withSQLConf(
-        "parquet.crypto.factory.class" ->
-          "org.apache.parquet.crypto.keytools.PropertiesDrivenCryptoFactory",
-        "parquet.encryption.kms.client.class" ->
-          "org.apache.parquet.crypto.keytools.mocks.InMemoryKMS",
-        "parquet.encryption.key.list" -> "decimalKey: MDEyMzQ1Njc4OTAxMjM0NQ==",
-        "parquet.encryption.uniform.key" -> "decimalKey") {
-        checkFile("PARE")
+    Seq("false", "true").foreach { binaryAsString =>
+      withSQLConf(SQLConf.PARQUET_BINARY_AS_STRING.key -> binaryAsString) {
+        checkFile("PAR1")
+        withSQLConf(
+          "parquet.crypto.factory.class" ->
+            "org.apache.parquet.crypto.keytools.PropertiesDrivenCryptoFactory",
+          "parquet.encryption.kms.client.class" ->
+            "org.apache.parquet.crypto.keytools.mocks.InMemoryKMS",
+          "parquet.encryption.key.list" -> "decimalKey: MDEyMzQ1Njc4OTAxMjM0NQ==",
+          "parquet.encryption.uniform.key" -> "decimalKey") {
+          checkFile("PARE")
+        }
       }
     }
   }

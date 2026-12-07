@@ -769,7 +769,7 @@ impl AsyncFileReader for EagerPageIndexReader {
                 metadata
             };
             let metadata = match &self.conversion_check {
-                Some((required, options, _)) if options.binary_as_string => {
+                Some((required, options, _)) => {
                     self.read_decimal_bytes(metadata, required, options, file_decryption_properties)
                         .await?
                 }
